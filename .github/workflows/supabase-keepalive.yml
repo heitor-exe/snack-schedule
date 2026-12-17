@@ -1,0 +1,34 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Runs 4x/day (every 6h, offset from :00 to avoid GitHub Actions queue spikes)
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping keep-alive endpoint
+        env:
+          KEEPALIVE_URL: ${{ vars.KEEPALIVE_URL || 'https://snack-schedule.vercel.app/api/keepalive' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          args=(
+            --silent
+            --show-error
+            --fail-with-body
+            --retry 3
+            --retry-delay 5
+            --max-time 20
+          )
+          if [ -n "$CRON_SECRET" ]; then
+            args+=(-H "Authorization: Bearer $CRON_SECRET")
+          fi
+
+          response=$(curl "${args[@]}" "$KEEPALIVE_URL")
+          echo "Keep-alive response: $response"
