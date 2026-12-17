@@ -22,8 +22,11 @@ export default memo(function PastToggle({
         aria-expanded={isOpen}
         type="button"
       >
-        <span className={`text-[0.65rem] inline-block transition-transform duration-[250ms] ${isOpen ? 'rotate-180' : ''}`}>
-          {isOpen ? '▲' : '▼'}
+        <span
+          className={`text-[0.65rem] inline-block transition-transform duration-[250ms] ${isOpen ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        >
+          ▼
         </span>
         <span>{isOpen ? labelOpen : labelClosed}</span>
         <span className="inline-flex items-center justify-center min-w-[1.4rem] h-[1.4rem] px-1.5 text-[9px] font-black rounded-sm bg-primary/10 text-primary tracking-none">

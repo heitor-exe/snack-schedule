@@ -9,6 +9,7 @@ export default memo(function SearchModeView({
   searchPast,
   showPast,
   onTogglePast,
+  pastSectionRef,
   activeQuery,
   selectedMember,
   currentSchedule,
@@ -59,7 +60,7 @@ export default memo(function SearchModeView({
           />
 
           {showPast && (
-            <section className="mt-16 pt-8 border-t border-border-muted">
+            <section ref={pastSectionRef} className="mt-16 pt-8 border-t border-border-muted">
               <h2 className="text-2xl font-black flex items-center gap-3 text-text-muted uppercase tracking-tighter mb-6">
                 <span className="material-symbols-outlined">history</span>
                 Escalas Anteriores

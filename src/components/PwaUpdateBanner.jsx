@@ -1,29 +1,21 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
-
-const SEEN_KEY = 'pwa-update-seen-sw';
+import {
+  subscribeToPwaUpdate,
+  applyPwaUpdate,
+  dismissPwaUpdate,
+} from '../services/pwaUpdate';
 
 function PwaUpdateBanner() {
   const [visible, setVisible] = useState(false);
 
-  useEffect(() => {
-    window.__showUpdateBanner = () => {
-      if (localStorage.getItem(SEEN_KEY)) return;
-      localStorage.setItem(SEEN_KEY, '1');
-      setVisible(true);
-    };
-    // Intentionally NOT nullifying in cleanup — StrictMode double-mount
-    // would reset the handler between mounts, creating a race where
-    // onNeedRefresh fires when __showUpdateBanner is null.
-    // The component is always mounted (never conditional), so the
-    // cleanup only runs during StrictMode dev checks.
-  }, []);
+  useEffect(() => subscribeToPwaUpdate(setVisible), []);
 
   const handleUpdate = useCallback(() => {
-    window.__updateSW?.(true);
+    applyPwaUpdate();
   }, []);
 
   const handleDismiss = useCallback(() => {
-    setVisible(false);
+    dismissPwaUpdate();
   }, []);
 
   if (!visible) return null;

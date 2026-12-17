@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback, memo } from 'react';
+import React, { useState, useCallback, memo } from 'react';
 import CurrentWeekCard from './CurrentWeekCard';
 import ScheduleFilter from './ScheduleFilter';
 import ScheduleList from './ScheduleList';
@@ -18,12 +18,12 @@ export default memo(function NormalModeView({
   displayedUpcoming,
   showPast,
   onTogglePast,
+  pastSectionRef,
   onFilterChange,
   activeQuery,
   selectedMember,
   isPending,
 }) {
-  const pastSectionRef = useRef(null);
   const [viewMode, setViewMode] = useState('list');
   const [calendarMonth, setCalendarMonth] = useState(() => parseMonthKey(upcomingSchedules));
 

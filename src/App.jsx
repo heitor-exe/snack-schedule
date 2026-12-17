@@ -15,8 +15,6 @@ import { useSearchResults } from './hooks/useSearchResults';
 import {
   MEMBER_STORAGE_KEY,
   getUniqueMembers,
-  getRoleForSchedule,
-  getRoleLabel,
 } from './utils/userUtils';
 
 const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD;
@@ -70,25 +68,16 @@ function App({ deferredInstallPrompt }) {
     }
   }, [loading, selectedMember, allMembers, hasAutoPrompted]);
 
-  const userRoleThisWeek = useMemo(
-    () =>
-      selectedMember && currentSchedule
-        ? getRoleForSchedule(currentSchedule, selectedMember)
-        : null,
-    [selectedMember, currentSchedule]
-  );
-  const IdentityRoleLabel = getRoleLabel(userRoleThisWeek);
+  useEffect(() => {
+    if (!showPast) return;
+    const frameId = requestAnimationFrame(() => {
+      pastSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [showPast]);
 
   const handleTogglePast = useCallback(() => {
-    setShowPast((prev) => {
-      const next = !prev;
-      if (next) {
-        setTimeout(() => {
-          pastSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 50);
-      }
-      return next;
-    });
+    setShowPast((prev) => !prev);
   }, []);
 
   const handleMemberSelect = useCallback((name) => {
@@ -157,6 +146,7 @@ function App({ deferredInstallPrompt }) {
                 searchPast={searchPast}
                 showPast={showPast}
                 onTogglePast={handleTogglePast}
+                pastSectionRef={pastSectionRef}
                 activeQuery={searchQuery}
                 selectedMember={selectedMember}
                 currentSchedule={currentSchedule}
@@ -169,6 +159,7 @@ function App({ deferredInstallPrompt }) {
                 displayedUpcoming={displayedUpcoming}
                 showPast={showPast}
                 onTogglePast={handleTogglePast}
+                pastSectionRef={pastSectionRef}
                 onFilterChange={handleFilterChange}
                 activeQuery={searchQuery}
                 selectedMember={selectedMember}
