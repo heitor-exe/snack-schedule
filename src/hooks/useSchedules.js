@@ -33,29 +33,46 @@ function buildSchedulePersistenceError(operation, error) {
   return new Error(`Não foi possível ${friendlyOperation}.`);
 }
 
-async function fetchAndGenerateSchedules(seasonConfig, setSchedules, setLoading) {
+async function fetchAndGenerateSchedules(seasonConfig, isCancelled, setSchedules, setLoading) {
   setLoading(true);
 
-  const { data } = await supabase
-    .from('schedules')
-    .select('*')
-    .order('date', { ascending: true });
+  let data = null;
+  let fetchError = null;
+
+  if (supabaseUrl && supabaseAnonKey) {
+    const response = await supabase
+      .from('schedules')
+      .select('*')
+      .order('date', { ascending: true });
+    data = response.data;
+    fetchError = response.error;
+
+    if (isCancelled()) return;
+
+    if (fetchError) {
+      console.error('Erro ao carregar escalas do Supabase:', fetchError);
+    }
+  }
 
   if (data && data.length > 0) {
     setSchedules(data);
   } else {
     const fridays = getDozenFridays(seasonConfig.startDate, seasonConfig.endDate);
     const generated = generateBalancedSchedule(fridays, seasonConfig.members);
+    if (isCancelled()) return;
     setSchedules(generated);
 
-    if (supabaseUrl && supabaseAnonKey && generated.length > 0) {
+    if (supabaseUrl && supabaseAnonKey && !fetchError && generated.length > 0) {
       const { error } = await supabase.from('schedules').insert(generated);
+      if (isCancelled()) return;
       if (error) console.error('Erro ao salvar escala:', error);
       else console.log('Escala salva no banco com sucesso!');
     }
   }
 
-  setLoading(false);
+  if (!isCancelled()) {
+    setLoading(false);
+  }
 }
 
 export function useSchedules(seasonConfig) {
@@ -64,10 +81,9 @@ export function useSchedules(seasonConfig) {
 
   useEffect(() => {
     let cancelled = false;
+    const isCancelled = () => cancelled;
 
-    if (!cancelled) {
-      fetchAndGenerateSchedules(seasonConfig, setSchedules, setLoading);
-    }
+    fetchAndGenerateSchedules(seasonConfig, isCancelled, setSchedules, setLoading);
 
     return () => {
       cancelled = true;
