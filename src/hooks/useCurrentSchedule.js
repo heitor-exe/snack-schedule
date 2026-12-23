@@ -1,28 +1,22 @@
 import { useMemo } from 'react';
+import { useToday } from './useToday';
 
-const getToday = () => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
-};
+const parseDate = (dateStr) => new Date(dateStr + 'T00:00:00');
 
-const findCurrentSchedule = (schedules) => {
+const findCurrentSchedule = (schedules, today) => {
   if (!schedules || schedules.length === 0) return null;
-  const today = getToday();
   return (
-    schedules.find((s) => new Date(s.date + 'T00:00:00') >= today) ||
+    schedules.find((s) => parseDate(s.date) >= today) ||
     schedules[schedules.length - 1]
   );
 };
 
-const parseDate = (dateStr) => new Date(dateStr + 'T00:00:00');
-
 export function useCurrentSchedule(schedules) {
-  const today = useMemo(() => getToday(), []);
+  const today = useToday();
 
   const currentSchedule = useMemo(
-    () => findCurrentSchedule(schedules),
-    [schedules]
+    () => findCurrentSchedule(schedules, today),
+    [schedules, today]
   );
 
   const pastSchedules = useMemo(

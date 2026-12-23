@@ -19,11 +19,15 @@ import { MEMBERS } from './constants';
  *
  * @param {Date[]} dates - array of Friday Date objects (local time)
  * @param {string[]} [members=MEMBERS] - membros participantes da temporada
+ * @param {() => number} [random=Math.random] - gerador aleatório para testes determinísticos
  * @returns {Array<{date, food_team, drink_team, free_team}>}
  */
-export const generateBalancedSchedule = (dates, members = MEMBERS) => {
+export const generateBalancedSchedule = (dates, members = MEMBERS, random = Math.random) => {
     const people = [...members];
-    const totalPeople = people.length || 1;
+    if (!dates || dates.length === 0 || people.length === 0) {
+        return [];
+    }
+    const totalPeople = people.length;
 
     // Target counts per Friday: 6 food | 4 drink | remaining free (for cells with 10+ members)
     const numDrink = totalPeople >= 10 ? 4 : Math.max(1, Math.floor(totalPeople * 0.4));
@@ -71,27 +75,33 @@ export const generateBalancedSchedule = (dates, members = MEMBERS) => {
         // Ideally each person gets (totalFridays * numFree / totalPeople) free
         // We use the deficit from that ideal to break ties.
 
-        // --- Score each person for FREE priority ---
-        // Higher score = more deserving of a free shift this week
-        const freeScore = (p) => {
-            const idealFree = totalFridays * (numFree / totalPeople);
-            const globalDeficit = idealFree - totalFree[p];
-            return freeHunger[p] * 10 + globalDeficit * 3 + (monthlyFree[p] === 0 ? 5 : 0) + Math.random() * 0.5;
-        };
+        // --- Precompute FREE score once per person for this Friday ---
+        const idealFree = totalFridays * (numFree / totalPeople);
+        const freeScores = Object.fromEntries(
+            people.map((p) => {
+                const globalDeficit = idealFree - totalFree[p];
+                return [
+                    p,
+                    freeHunger[p] * 10 + globalDeficit * 3 + (monthlyFree[p] === 0 ? 5 : 0) + random() * 0.5,
+                ];
+            })
+        );
 
         // Sort by free priority (desc) — pick top numFree
-        const sortedByFree = [...people].sort((a, b) => freeScore(b) - freeScore(a));
+        const sortedByFree = [...people].sort((a, b) => freeScores[b] - freeScores[a]);
         const freeTeam = sortedByFree.slice(0, numFree);
         const remaining = sortedByFree.slice(numFree);
 
-        // --- Determine DRINK priority from remaining ---
-        const drinkScore = (p) => {
-            const idealDrink = totalFridays * (numDrink / totalPeople);
-            const globalDeficit = idealDrink - totalDrink[p];
-            return globalDeficit + Math.random() * 0.5;
-        };
+        // --- Precompute DRINK score once per remaining person for this Friday ---
+        const idealDrink = totalFridays * (numDrink / totalPeople);
+        const drinkScores = Object.fromEntries(
+            remaining.map((p) => {
+                const globalDeficit = idealDrink - totalDrink[p];
+                return [p, globalDeficit + random() * 0.5];
+            })
+        );
 
-        const sortedByDrink = [...remaining].sort((a, b) => drinkScore(b) - drinkScore(a));
+        const sortedByDrink = [...remaining].sort((a, b) => drinkScores[b] - drinkScores[a]);
         const drinkTeam = sortedByDrink.slice(0, numDrink);
         const foodTeam = sortedByDrink.slice(numDrink); // remaining (numFood)
 
@@ -117,13 +127,6 @@ export const generateBalancedSchedule = (dates, members = MEMBERS) => {
             free_team: freeTeam,
         });
     }
-
-    // Debug: log distribution stats to console
-    console.table(
-        Object.fromEntries(
-            people.map(p => [p, { food: totalFood[p], drink: totalDrink[p], free: totalFree[p] }])
-        )
-    );
 
     return result;
 };

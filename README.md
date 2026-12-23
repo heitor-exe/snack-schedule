@@ -63,7 +63,7 @@ create table schedules (
 );
 ```
 
-On first load, the app auto-generates and saves schedules if the table is empty.
+With Supabase configured, an empty table shows an empty state instructing an administrator to generate the season schedule in the Admin panel (preventing accidental database writes by regular visitors).
 
 ## Available Scripts
 
@@ -74,19 +74,17 @@ On first load, the app auto-generates and saves schedules if the table is empty.
 | `npm run preview` | Preview production build |
 | `npm run lint` | Run ESLint |
 | `npm run lint -- --fix` | ESLint with auto-fix |
+| `npm test` | Run Vitest unit and component tests |
 
 ## How Scheduling Works
 
 The algorithm (`src/utils/scheduler.js`) uses a **deficit-based greedy approach** with monthly awareness:
 
-1. Each Friday is split into 15 slots: 5 for food, 3 for drinks, 7 off
+1. For groups with 10+ members, each Friday assigns 6 for food, 4 for drinks, and the remaining members off (e.g., 6 food, 4 drinks, 5 off for 15 members)
 2. Members accumulate "hunger" — the longer since their last assignment to a role, the higher their priority
 3. A global deficit score tracks fairness against ideal distribution
 4. At each month boundary, members who got zero free shifts the previous month receive a bonus priority boost
 5. The result: over a season, every member gets a roughly equal share of each role
-
-> [!TIP]
-> Final distribution stats are logged to the console as a table for verification.
 
 ## Deployment
 
@@ -119,6 +117,7 @@ src/
 - **Supabase** for persistent schedule storage
 - **vite-plugin-pwa** for offline support and installability
 - **ESLint** (flat config) for code quality
+- **Vitest** and **Testing Library** for automated unit and component tests
 
 ## Design
 

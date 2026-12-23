@@ -13,6 +13,7 @@ export default memo(function SearchModeView({
   activeQuery,
   selectedMember,
   currentSchedule,
+  today,
 }) {
 
   if (!searchResults || searchResults.length === 0) {
@@ -33,6 +34,7 @@ export default memo(function SearchModeView({
           schedule={currentSchedule}
           activeQuery={activeQuery}
           selectedMember={selectedMember}
+          today={today}
         />
       )}
 
