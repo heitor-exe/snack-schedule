@@ -21,8 +21,8 @@ const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD;
 
 function App({ deferredInstallPrompt }) {
   const { config: seasonConfig, updateConfig: setSeasonConfig } = useSeasonConfig();
-  const { schedules, loading, regenerateSchedules } = useSchedules(seasonConfig);
-  const { currentSchedule, pastSchedules, upcomingSchedules } = useCurrentSchedule(schedules);
+  const { schedules, loading, error, retry, regenerateSchedules } = useSchedules(seasonConfig);
+  const { today, currentSchedule, pastSchedules, upcomingSchedules } = useCurrentSchedule(schedules);
 
   const [selectedMember, setSelectedMember] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -42,10 +42,11 @@ function App({ deferredInstallPrompt }) {
     searchUpcoming,
     searchPast,
     displayedUpcoming,
+    filterCriterion,
     isPending,
     handleSearchChange,
     handleFilterChange,
-  } = useSearchResults(schedules, currentSchedule);
+  } = useSearchResults(schedules, currentSchedule, today);
 
   const allMembers = useMemo(() => {
     const scheduleMembers = getUniqueMembers(schedules);
@@ -62,11 +63,18 @@ function App({ deferredInstallPrompt }) {
   }, [selectedMember]);
 
   useEffect(() => {
-    if (!loading && !selectedMember && allMembers.length > 0 && !hasAutoPrompted) {
+    if (
+      !loading &&
+      !error &&
+      schedules.length > 0 &&
+      !selectedMember &&
+      allMembers.length > 0 &&
+      !hasAutoPrompted
+    ) {
       setSelectorOpen(true);
       setHasAutoPrompted(true);
     }
-  }, [loading, selectedMember, allMembers, hasAutoPrompted]);
+  }, [loading, error, schedules.length, selectedMember, allMembers, hasAutoPrompted]);
 
   useEffect(() => {
     if (!showPast) return;
@@ -137,6 +145,52 @@ function App({ deferredInstallPrompt }) {
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-8">
         {loading ? (
           <LoadingState />
+        ) : error ? (
+          <section
+            className="max-w-xl mx-auto my-12 bg-card-dark border border-red-500/40 p-6 sm:p-8 text-center space-y-4"
+            role="alert"
+          >
+            <span className="material-symbols-outlined text-4xl text-red-400">error</span>
+            <h2 className="text-xl font-black uppercase tracking-tighter text-text-main">
+              Erro ao carregar escalas
+            </h2>
+            <p className="text-sm text-text-muted leading-relaxed">{error}</p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={retry}
+                className="bg-primary text-background-dark px-5 py-2.5 font-black text-xs uppercase tracking-widest hover:brightness-110 transition-all neon-glow"
+              >
+                Tentar novamente
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenAdmin}
+                className="bg-transparent border border-border-muted text-text-muted px-5 py-2.5 font-bold text-xs uppercase tracking-widest hover:border-primary hover:text-primary transition-all"
+              >
+                Abrir Admin
+              </button>
+            </div>
+          </section>
+        ) : schedules.length === 0 ? (
+          <section className="max-w-xl mx-auto my-12 bg-card-dark border border-border-muted p-6 sm:p-8 text-center space-y-4">
+            <span className="material-symbols-outlined text-4xl text-text-muted">event_busy</span>
+            <h2 className="text-xl font-black uppercase tracking-tighter text-text-main">
+              Nenhuma escala cadastrada
+            </h2>
+            <p className="text-sm text-text-muted leading-relaxed">
+              Ainda não há uma escala salva no banco. Peça ao administrador para acessar o painel Admin e gerar a escala da temporada.
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleOpenAdmin}
+                className="bg-primary text-background-dark px-5 py-2.5 font-black text-xs uppercase tracking-widest hover:brightness-110 transition-all neon-glow"
+              >
+                Abrir Admin
+              </button>
+            </div>
+          </section>
         ) : (
           <>
             {isSearchActive ? (
@@ -150,13 +204,17 @@ function App({ deferredInstallPrompt }) {
                 activeQuery={searchQuery}
                 selectedMember={selectedMember}
                 currentSchedule={currentSchedule}
+                today={today}
               />
             ) : (
               <NormalModeView
+                schedules={schedules}
                 currentSchedule={currentSchedule}
                 upcomingSchedules={upcomingSchedules}
                 pastSchedules={pastSchedules}
                 displayedUpcoming={displayedUpcoming}
+                today={today}
+                filterCriterion={filterCriterion}
                 showPast={showPast}
                 onTogglePast={handleTogglePast}
                 pastSectionRef={pastSectionRef}

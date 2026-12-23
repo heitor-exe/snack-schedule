@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useEffect } from 'react';
 
 const MemberButton = memo(function MemberButton({ member, isSelected, onSelect }) {
   return (
@@ -26,13 +26,22 @@ const MemberSelector = ({
   onSelect,
   onClose,
 }) => {
-  const handleOverlayClick = useCallback(
-    (event) => {
-      event.stopPropagation();
-      onClose();
-    },
-    [onClose],
-  );
+  const handleDialogClick = useCallback((event) => {
+    event.stopPropagation();
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -43,7 +52,7 @@ const MemberSelector = ({
         role="dialog"
         aria-modal="true"
         aria-label="Seleção de membro"
-        onClick={handleOverlayClick}
+        onClick={handleDialogClick}
       >
         <header className="flex justify-between items-center mb-3">
           <div>

@@ -1,10 +1,33 @@
-import React, { useMemo, useState, useCallback, memo } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, memo } from 'react';
+import { getDozenFridays } from '../utils/dateUtils';
+import { normalize } from '../utils/filterUtils';
 
 const parseMembers = (rawValue) =>
   rawValue
     .split('\n')
     .map((name) => name.trim())
     .filter(Boolean);
+
+const findDuplicateMembers = (members) => {
+  const seen = new Map();
+  const duplicates = [];
+  const addedKeys = new Set();
+
+  for (const name of members) {
+    const key = normalize(name);
+    if (seen.has(key)) {
+      if (!addedKeys.has(key)) {
+        const original = seen.get(key);
+        duplicates.push(original === name ? name : `${original} / ${name}`);
+        addedKeys.add(key);
+      }
+    } else {
+      seen.set(key, name);
+    }
+  }
+
+  return duplicates;
+};
 
 const AdminConfigModal = ({
   isOpen,
@@ -22,11 +45,29 @@ const AdminConfigModal = ({
   // Modal is conditionally mounted in App.jsx (adminOpen && ...),
   // so state is always fresh on open. Reset on close for safety.
   const handleClose = useCallback(() => {
+    if (isSaving) return;
     setPasswordInput('');
     setIsUnlocked(false);
     setError('');
     onClose();
-  }, [onClose]);
+  }, [isSaving, onClose]);
+
+  const handleDialogClick = useCallback((event) => {
+    event.stopPropagation();
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !isSaving) {
+        handleClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSaving, handleClose]);
 
   const memberCount = useMemo(
     () => parseMembers(localConfig.membersText ?? '').length,
@@ -57,6 +98,13 @@ const AdminConfigModal = ({
       setError('Informe pelo menos 3 membros para gerar uma escala válida.');
       return;
     }
+
+    const duplicates = findDuplicateMembers(normalizedMembers);
+    if (duplicates.length > 0) {
+      setError(`Nomes duplicados encontrados: ${duplicates.join(', ')}. Remova ou diferencie antes de continuar.`);
+      return;
+    }
+
     if (!localConfig.startDate || !localConfig.endDate) {
       setError('Preencha data inicial e final da temporada.');
       return;
@@ -66,6 +114,18 @@ const AdminConfigModal = ({
       return;
     }
 
+    const fridays = getDozenFridays(localConfig.startDate, localConfig.endDate);
+    if (fridays.length === 0) {
+      setError('O período selecionado não contém nenhuma sexta-feira.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      'A escala atual será apagada e substituída por uma nova. Deseja continuar?'
+    );
+    if (!confirmed) return;
+
+    setError('');
     onApply({
       startDate: localConfig.startDate,
       endDate: localConfig.endDate,
@@ -81,14 +141,14 @@ const AdminConfigModal = ({
         role="dialog"
         aria-modal="true"
         aria-label="Configuração administrativa"
-        onClick={(event) => event.stopPropagation()}
+        onClick={handleDialogClick}
       >
         <header className="flex justify-between items-center mb-3">
           <div>
             <p className="uppercase tracking-[0.35em] text-[10px] text-text-muted font-bold m-0">Admin da Temporada</p>
             <h3 className="m-0 text-2xl mt-0 uppercase font-black tracking-tighter">Configurar Período e Membros</h3>
           </div>
-          <button className="bg-transparent border border-border-muted text-text-muted font-bold px-4 py-1.5 text-[10px] uppercase tracking-widest hover:border-primary hover:text-primary transition-all" onClick={handleClose} type="button">
+          <button className="bg-transparent border border-border-muted text-text-muted font-bold px-4 py-1.5 text-[10px] uppercase tracking-widest hover:border-primary hover:text-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed" onClick={handleClose} type="button" disabled={isSaving}>
             Fechar
           </button>
         </header>

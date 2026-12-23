@@ -8,12 +8,16 @@ function isIOS() {
 
 function isStandalone() {
   if (typeof window === 'undefined') return false;
-  return window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true;
+  return Boolean(
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
 }
 
 function PwaInstallBanner({ deferredInstallPrompt: initialPrompt }) {
-  const [visible, setVisible] = useState(() => !isStandalone() && isIOS());
+  const [visible, setVisible] = useState(
+    () => !isStandalone() && (isIOS() || Boolean(initialPrompt))
+  );
   const deferredPrompt = useRef(initialPrompt || null);
 
   useEffect(() => {

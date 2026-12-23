@@ -1,18 +1,15 @@
-import React, { useState, useMemo, useTransition, memo } from "react";
+import React, { useMemo, useCallback, memo } from "react";
 import { formatDatePT } from "../utils/dateUtils";
+
+const DEFAULT_FILTER = { mode: "month", value: "" };
 
 const ScheduleFilter = ({
   schedules,
+  filterCriterion = DEFAULT_FILTER,
   onFilterChange,
-  selectedMonth,
-  onMonthChange,
 }) => {
-  const [mode, setMode] = useState("month");
-  const [selectedWeek, setSelectedWeek] = useState("");
-  const [internalMonth, setInternalMonth] = useState("");
-  const [, startTransition] = useTransition();
-
-  const effectiveMonth = selectedMonth ?? internalMonth;
+  const mode = filterCriterion?.mode === "week" ? "week" : "month";
+  const selectedValue = filterCriterion?.value ?? "";
 
   const weekOptions = useMemo(
     () =>
@@ -44,54 +41,33 @@ const ScheduleFilter = ({
     return opts;
   }, [schedules]);
 
-  const applyFilter = (newMode, week, month) => {
-    startTransition(() => {
-      if (newMode === "week") {
-        onFilterChange(week ? schedules.filter((s) => s.date === week) : null);
-      } else {
-        if (!month) {
-          onFilterChange(null);
-          return;
-        }
-        onFilterChange(
-          schedules.filter((s) => {
-            const d = new Date(s.date + "T00:00:00");
-            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-            return key === month;
-          }),
-        );
-      }
-    });
-  };
+  const handleModeMonth = useCallback(() => {
+    onFilterChange({ mode: "month", value: "" });
+  }, [onFilterChange]);
 
-  const handleModeChange = (m) => {
-    setMode(m);
-    setSelectedWeek("");
-    setInternalMonth("");
-    onFilterChange(null);
-    if (onMonthChange) onMonthChange("");
-  };
+  const handleModeWeek = useCallback(() => {
+    onFilterChange({ mode: "week", value: "" });
+  }, [onFilterChange]);
 
-  const handleWeekChange = (e) => {
-    setSelectedWeek(e.target.value);
-    applyFilter("week", e.target.value, effectiveMonth);
-  };
+  const handleWeekChange = useCallback(
+    (e) => {
+      onFilterChange({ mode: "week", value: e.target.value });
+    },
+    [onFilterChange],
+  );
 
-  const handleMonthChangeInternal = (e) => {
-    const value = e.target.value;
-    setInternalMonth(value);
-    if (onMonthChange) onMonthChange(value);
-    applyFilter("month", selectedWeek, value);
-  };
+  const handleMonthChange = useCallback(
+    (e) => {
+      onFilterChange({ mode: "month", value: e.target.value });
+    },
+    [onFilterChange],
+  );
 
-  const handleClear = () => {
-    setSelectedWeek("");
-    setInternalMonth("");
-    if (onMonthChange) onMonthChange("");
-    onFilterChange(null);
-  };
+  const handleClear = useCallback(() => {
+    onFilterChange({ mode, value: "" });
+  }, [mode, onFilterChange]);
 
-  const hasFilter = selectedWeek || effectiveMonth;
+  const hasFilter = Boolean(selectedValue);
 
   return (
     <div className="bg-card-dark border border-border-muted rounded-sm px-6 py-5 mb-10">
@@ -110,14 +86,14 @@ const ScheduleFilter = ({
         <div className="flex items-center bg-card-dark border border-border-muted p-1">
           <button
             className={`px-4 py-1.5 font-black text-[10px] uppercase tracking-widest transition-all ${mode === "month" ? "bg-primary text-background-dark" : "text-text-muted hover:text-white"}`}
-            onClick={() => handleModeChange("month")}
+            onClick={handleModeMonth}
             type="button"
           >
             Mês
           </button>
           <button
             className={`px-4 py-1.5 font-black text-[10px] uppercase tracking-widest transition-all ${mode === "week" ? "bg-primary text-background-dark" : "text-text-muted hover:text-white"}`}
-            onClick={() => handleModeChange("week")}
+            onClick={handleModeWeek}
             type="button"
           >
             Semana
@@ -129,8 +105,8 @@ const ScheduleFilter = ({
         {mode === "month" ? (
           <select
             className="flex-1 min-w-50 bg-card-dark border border-border-muted rounded-sm text-text-main font-body text-sm py-2.5 px-4 custom-select cursor-pointer transition-all focus:outline-none focus:border-primary hover:border-primary/30 uppercase tracking-wider"
-            value={effectiveMonth}
-            onChange={handleMonthChangeInternal}
+            value={selectedValue}
+            onChange={handleMonthChange}
             aria-label="Selecionar mês"
           >
             <option value="">SELECIONE O MÊS...</option>
@@ -143,7 +119,7 @@ const ScheduleFilter = ({
         ) : (
           <select
             className="flex-1 min-w-50 bg-card-dark border border-border-muted rounded-sm text-text-main font-body text-sm py-2.5 px-4 custom-select cursor-pointer transition-all focus:outline-none focus:border-primary hover:border-primary/30 uppercase tracking-wider"
-            value={selectedWeek}
+            value={selectedValue}
             onChange={handleWeekChange}
             aria-label="Selecionar semana"
           >

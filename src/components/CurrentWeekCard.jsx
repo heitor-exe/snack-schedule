@@ -1,14 +1,15 @@
 import React, { memo } from 'react';
+import { getToday } from '../hooks/useToday';
 import { formatDatePT } from '../utils/dateUtils';
 import { getRoleForSchedule, getRoleLabel } from '../utils/userUtils';
 import { normalize } from '../utils/filterUtils';
 
-const getDaysUntilFriday = (dateStr) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+const getDaysUntilFriday = (dateStr, today = getToday()) => {
+  const baseToday = new Date(today);
+  baseToday.setHours(0, 0, 0, 0);
   const friday = new Date(dateStr + 'T00:00:00');
   friday.setHours(0, 0, 0, 0);
-  return Math.round((friday - today) / (1000 * 60 * 60 * 24));
+  return Math.round((friday - baseToday) / (1000 * 60 * 60 * 24));
 };
 
 const getDaysLabel = (days) => {
@@ -77,14 +78,15 @@ const TeamNames = memo(function TeamNames({ names, selectedMember, activeQuery, 
   );
 });
 
-const CurrentWeekCard = memo(function CurrentWeekCard({ schedule, selectedMember = '', activeQuery = '' }) {
+const CurrentWeekCard = memo(function CurrentWeekCard({ schedule, selectedMember = '', activeQuery = '', today }) {
   if (!schedule) return null;
 
   const { date, food_team = [], drink_team = [], free_team = [] } = schedule;
   const userRole = selectedMember ? getRoleForSchedule(schedule, selectedMember) : null;
   const userRoleLabel = getRoleLabel(userRole);
-  const daysUntil = getDaysUntilFriday(date);
+  const daysUntil = getDaysUntilFriday(date, today);
   const daysLabel = getDaysLabel(daysUntil);
+  const isPastSchedule = daysUntil < 0;
 
   return (
     <section className="w-full border-b border-border-muted bg-background-dark/50 backdrop-blur-sm">
@@ -92,18 +94,26 @@ const CurrentWeekCard = memo(function CurrentWeekCard({ schedule, selectedMember
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Info */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 border border-primary/40 text-primary text-[10px] font-black uppercase tracking-[0.2em]">
+            <div className={`inline-flex items-center gap-2 px-3 py-1 border text-[10px] font-black uppercase tracking-[0.2em] ${
+              isPastSchedule
+                ? 'bg-card-dark border-border-muted text-text-muted'
+                : 'bg-primary/10 border-primary/40 text-primary'
+            }`}>
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                {!isPastSchedule && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                )}
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${isPastSchedule ? 'bg-text-muted' : 'bg-primary'}`}></span>
               </span>
-              Semana Atual
+              {isPastSchedule ? 'Última escala' : 'Semana Atual'}
             </div>
             <h2 className="text-3xl sm:text-5xl font-black text-text-main leading-none uppercase tracking-tighter">
               {formatDatePT(new Date(date + 'T00:00:00')).toUpperCase()}
             </h2>
             <p className="text-text-muted text-sm leading-relaxed border-l-2 border-border-muted pl-4">
-              Prepare seu coração e seu estômago! Confira quem são os responsáveis pelo banquete desta sexta.
+              {isPastSchedule
+                ? 'Esta temporada foi encerrada. Confira quem participou da última escala registrada.'
+                : 'Prepare seu coração e seu estômago! Confira quem são os responsáveis pelo banquete desta sexta.'}
             </p>
             {/* Buttons hidden — future features */}
           </div>
