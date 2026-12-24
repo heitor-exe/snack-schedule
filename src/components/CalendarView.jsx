@@ -1,4 +1,5 @@
 import React, { useMemo, memo } from 'react';
+import { getToday } from '../hooks/useToday';
 import { getRoleForSchedule, getRoleLabel } from '../utils/userUtils';
 import { normalize } from '../utils/filterUtils';
 
@@ -49,23 +50,26 @@ function getDateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function isToday(date) {
-  const now = new Date();
+function isSameDay(date, referenceToday) {
   return (
-    date.getDate() === now.getDate() &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear()
+    date.getDate() === referenceToday.getDate() &&
+    date.getMonth() === referenceToday.getMonth() &&
+    date.getFullYear() === referenceToday.getFullYear()
   );
 }
 
-function isPast(date) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+function isPastDate(date, referenceToday) {
+  const today = new Date(
+    referenceToday.getFullYear(),
+    referenceToday.getMonth(),
+    referenceToday.getDate(),
+  );
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   return d < today;
 }
 
-export default memo(function CalendarView({ schedules, month, selectedMember, activeQuery, onPrevMonth, onNextMonth, loading }) {
+export default memo(function CalendarView({ schedules, month, today: todayProp, selectedMember, activeQuery, onPrevMonth, onNextMonth, loading }) {
+  const referenceToday = todayProp ?? getToday();
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
 
@@ -196,8 +200,8 @@ export default memo(function CalendarView({ schedules, month, selectedMember, ac
             const isFriday = date.getDay() === 5;
             const key = getDateKey(date);
             const schedule = scheduleMap[key];
-            const today = isToday(date);
-            const pastFriday = !today && isPast(date);
+            const today = isSameDay(date, referenceToday);
+            const pastFriday = !today && isPastDate(date, referenceToday);
 
             if (!isFriday) {
               cells.push(
